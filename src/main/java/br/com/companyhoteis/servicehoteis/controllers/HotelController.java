@@ -2,70 +2,76 @@ package br.com.companyhoteis.servicehoteis.controllers;
 
 import br.com.companyhoteis.servicehoteis.domain.Endereco;
 import br.com.companyhoteis.servicehoteis.domain.Hotel;
-import br.com.companyhoteis.servicehoteis.domain.wrappers.ListaEnderecoWrapper;
-import br.com.companyhoteis.servicehoteis.domain.wrappers.ListaHoteisWrapper;
+import br.com.companyhoteis.servicehoteis.repository.EnderecoRepository;
+import br.com.companyhoteis.servicehoteis.repository.HotelRepository;
 import br.com.companyhoteis.servicehoteis.services.EnderecoService;
-import br.com.companyhoteis.servicehoteis.services.HotelService;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
-
 import jakarta.validation.Valid;
 import java.util.List;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 @RequestMapping("/hotel")
 public class HotelController {
+    public record ListaHoteis(List<Hotel> hoteis) {}
+    public record ListaEnderecos(List<Endereco> enderecos) {}
 
-    @Autowired
-    private HotelService hotelService;
+    private final HotelRepository hoteis;
+    private final EnderecoRepository enderecos;
+    private final EnderecoService service;
 
-    @Autowired
-    private EnderecoService enderecoService;
+    public HotelController(HotelRepository hoteis, EnderecoRepository enderecos, EnderecoService service) {
+        this.hoteis = hoteis;
+        this.enderecos = enderecos;
+        this.service = service;
+    }
 
     @PostMapping
-    public ResponseEntity<Hotel> salvar(@RequestBody @Valid Hotel hotel) {
-        hotelService.salvarHotel(hotel);
-        return ResponseEntity.ok(null);
+    public void salvar(@Valid @RequestBody Hotel hotel) {
+        hoteis.salvar(hotel);
     }
+
     @GetMapping("/listar")
-    public ListaHoteisWrapper listarHoteis() {
-
-        return new ListaHoteisWrapper(hotelService.listarHoteis());
-    }
-
-    @GetMapping("/{id}/enderecos")
-    public ListaEnderecoWrapper listarByIdHotel(@PathVariable("id") Long idhotel) {
-        return new ListaEnderecoWrapper(enderecoService.listarByIdHotel(idhotel));
+    public ListaHoteis listar() {
+        return new ListaHoteis(hoteis.listar());
     }
 
     @GetMapping("/{id}")
-    public Hotel getHotelById(@PathVariable("id") Long id) {
-       Hotel hotel = hotelService.getHotelById(id);
-        return hotel;
+    public Hotel buscar(@PathVariable long id) {
+        return hoteis.buscar(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
 
-    @PostMapping("/endereco")
-    public ResponseEntity<Void> salvarEndereco(@Valid @RequestBody Endereco endereco) {
-        enderecoService.salvarEndereco(endereco);
-        return ResponseEntity.status(HttpStatus.CREATED).build();
+    @GetMapping("/{id}/enderecos")
+    public ListaEnderecos enderecos(@PathVariable long id) {
+        return new ListaEnderecos(enderecos.listar(id));
     }
-    // Ajustar metodo abaixo, esta listando todos os endereços
+
     @GetMapping("/{id}/listar-enderecos")
-    public List<Endereco> listarEnderecos() {
-        List<Endereco> enderecos = enderecoService.listarEndereco();
-        return enderecos;
+    public List<Endereco> listarEnderecos(@PathVariable long id) {
+        return enderecos.listar(id);
     }
 
     @GetMapping("/{id}/get-endereco")
-    public Endereco getEndereco(@PathVariable("id") Long id) {
-        Endereco endereco = enderecoService.getEndereco(id);
-        return endereco;
+    public Endereco endereco(@PathVariable long id) {
+        return enderecos.buscar(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
+
+    @PostMapping("/endereco")
+    @ResponseStatus(HttpStatus.CREATED)
+    public void salvarEndereco(@Valid @RequestBody Endereco endereco) {
+        service.salvar(endereco);
+    }
+
     @PostMapping("/editar-endereco")
-    public ResponseEntity<Void> updateEndereco(@RequestBody Endereco endereco) {
-        enderecoService.updateEndereco(endereco);
-        return ResponseEntity.status(HttpStatus.CREATED).build();
+    @ResponseStatus(HttpStatus.CREATED)
+    public void atualizar(@Valid @RequestBody Endereco endereco) {
+        service.atualizar(endereco);
     }
 }
