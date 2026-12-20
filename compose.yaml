@@ -1,0 +1,30 @@
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+      MYSQL_DATABASE: hoteis
+      MYSQL_USER: hoteis
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", 'MYSQL_PWD="$$MYSQL_PASSWORD" mysql --protocol=TCP -h 127.0.0.1 -u hoteis hoteis -e "SELECT 1"']
+      interval: 5s
+      timeout: 4s
+      retries: 30
+      start_period: 15s
+
+  service-hoteis:
+    build: .
+    depends_on:
+      mysql:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${APP_PORT:-9090}:9090"
+    environment:
+      DB_URL: jdbc:mysql://mysql:3306/hoteis
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
+
+volumes:
+  mysql-data:
