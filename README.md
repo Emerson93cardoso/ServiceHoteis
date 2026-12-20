@@ -3,7 +3,34 @@
 ServiceHoteis stores hotels and addresses for [CompanyHoteis](https://github.com/Emerson93cardoso/CompanyHoteis).
 It serves JSON on port 9090 using Java 21, Spring Boot 4.2.1, Spring JDBC and MySQL 8.4.
 
-## Start the API and MySQL
+## Start all three services
+
+The [CompanyHoteis Compose file](https://github.com/Emerson93cardoso/CompanyHoteis/blob/feature/modernize-company-hoteis/compose.yaml)
+runs the web UI, this API and MySQL 8.4. Use Docker Compose v2.20 or later with
+BuildKit. From the [CompanyHoteis checkout](https://github.com/Emerson93cardoso/CompanyHoteis/tree/feature/modernize-company-hoteis)
+run one command. The default build fetches a pinned ServiceHoteis revision.
+
+```sh
+docker compose up --build --wait
+```
+
+Open [CompanyHoteis](http://127.0.0.1:8080/) or check [API readiness](http://127.0.0.1:9090/actuator/health/readiness).
+To test **your current API checkout**, with both repositories side by side,
+run this alternative from the ServiceHoteis directory.
+
+```sh
+SERVICE_HOTEIS_CONTEXT="$PWD" docker compose -f ../CompanyHoteis/compose.yaml up --build --wait
+```
+
+The unified stack uses its own MySQL data and password volumes. It generates
+the application password automatically. Stop it from CompanyHoteis with
+`docker compose down`. Keep both volumes together. Run the
+[full HTTP and SQL check](https://github.com/Emerson93cardoso/CompanyHoteis/blob/feature/modernize-company-hoteis/scripts/e2e.py)
+from CompanyHoteis with `python3 scripts/e2e.py` on a disposable stack.
+It creates two hotels and edits an address. Stop any standalone API on port
+9090 first or set API_PORT for the unified stack.
+
+## Start the API and MySQL only
 
 With Docker Compose installed, create a local password once in a fresh checkout.
 Keep it for subsequent starts of the same volume. Compose reads the ignored .env file.
