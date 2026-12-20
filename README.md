@@ -28,7 +28,9 @@ the application password automatically. Stop it from CompanyHoteis with
 [full HTTP and SQL check](https://github.com/Emerson93cardoso/CompanyHoteis/blob/feature/modernize-company-hoteis/scripts/e2e.py)
 from CompanyHoteis with `python3 scripts/e2e.py` on a disposable stack.
 It creates two hotels and edits an address. Stop any standalone API on port
-9090 first or set API_PORT for the unified stack.
+9090 first or set API_PORT for the unified stack. If port 8080 is already in use,
+run `APP_PORT=18080 docker compose up --build --wait` in CompanyHoteis and
+open [the alternate UI port](http://127.0.0.1:18080/).
 
 ## Start the API and MySQL only
 
